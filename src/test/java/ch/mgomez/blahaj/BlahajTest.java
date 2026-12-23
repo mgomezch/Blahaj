@@ -781,4 +781,18 @@ public class BlahajTest {
         assertTrue(chained.handleRenderType(invisShark, IItemRenderer.ItemRenderType.INVENTORY));
         assertTrue(standalone.handleRenderType(invisShark, IItemRenderer.ItemRenderType.INVENTORY));
     }
+
+    @Test
+    public void testCommandBlahajGuiSchedulesDeferredOpen() {
+        ClientProxy.consumePendingOpenLiveAdjuster();
+        assertFalse(ClientProxy.consumePendingOpenLiveAdjuster());
+
+        ch.mgomez.blahaj.client.CommandBlahaj cmd = new ch.mgomez.blahaj.client.CommandBlahaj();
+        cmd.processCommand(null, new String[] { "gui" });
+
+        assertTrue(
+            "Running `/blahaj gui` must schedule a deferred GUI open for the next client tick",
+            ClientProxy.consumePendingOpenLiveAdjuster());
+        assertFalse("Consuming the pending GUI open flag must clear it", ClientProxy.consumePendingOpenLiveAdjuster());
+    }
 }

@@ -40,6 +40,46 @@ public class ClientProxy extends CommonProxy {
 
     private long lastWorldLoadReloadTime = 0L;
 
+    /*-
+    Note [Defer opening GUI from client chat command] (generated)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    When a player runs `/blahaj gui` from Minecraft's chat box, `GuiChat.keyTyped`
+    invokes `ClientCommandHandler.executeCommand` while `mc.currentScreen` is still
+    `GuiChat`, and then immediately calls `mc.displayGuiScreen(null)` on the next
+    line to close chat.  Opening `GuiBlahajLiveAdjuster` synchronously inside
+    `CommandBlahaj.processCommand` therefore either gets skipped (if guarded by
+    `mc.currentScreen == null`) or gets closed immediately by `GuiChat`.
+    
+    `CommandBlahaj` instead calls `scheduleOpenLiveAdjuster()`, setting a flag that
+    `onClientTick` consumes during `TickEvent.Phase.END`, after `GuiChat.keyTyped`
+    has finished closing the chat screen.  We also allow replacing `GuiChat` in
+    case the command came from a chat `ClickEvent` that leaves chat open.
+    */
+
+    private static boolean pendingOpenLiveAdjuster = false;
+
+    public static void scheduleOpenLiveAdjuster() {
+        pendingOpenLiveAdjuster = true;
+    }
+
+    public static boolean consumePendingOpenLiveAdjuster() {
+        if (!pendingOpenLiveAdjuster) {
+            return false;
+        }
+        pendingOpenLiveAdjuster = false;
+        return true;
+    }
+
+    @SubscribeEvent
+    public void onClientTick(cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+        if (event.phase == cpw.mods.fml.common.gameevent.TickEvent.Phase.END && consumePendingOpenLiveAdjuster()) {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+            if (mc.currentScreen == null || mc.currentScreen instanceof net.minecraft.client.gui.GuiChat) {
+                mc.displayGuiScreen(new ch.mgomez.blahaj.client.gui.GuiBlahajLiveAdjuster());
+            }
+        }
+    }
+
     @SubscribeEvent
     public void onWorldLoad(net.minecraftforge.event.world.WorldEvent.Load event) {
         if (event.world != null && event.world.isRemote) {

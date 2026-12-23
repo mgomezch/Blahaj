@@ -7,7 +7,6 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 
-import ch.mgomez.blahaj.client.gui.GuiBlahajLiveAdjuster;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -55,10 +54,8 @@ public class CommandBlahaj extends CommandBase {
         }
 
         if (args.length > 0 && args[0].equalsIgnoreCase("gui")) {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-            if (mc.currentScreen == null) {
-                mc.displayGuiScreen(new GuiBlahajLiveAdjuster());
-            }
+            // See Note [Defer opening GUI from client chat command]
+            ch.mgomez.blahaj.ClientProxy.scheduleOpenLiveAdjuster();
             return;
         }
 
